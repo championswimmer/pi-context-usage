@@ -6,3 +6,6 @@ dist/
 .github/
 docs/
 tests/
+cliff.toml
+RELEASE_NOTES.md
+CHANGELOG.md

@@ -1,66 +1,86 @@
 ---
 name: release
-description: Cut a new release for this repository. Use when asked to bump a major, minor, or patch version, publish to npm, create or push a git tag, or walk through the repo's release process.
-compatibility: Requires a clean git working tree, git push access to the repository, and npm Trusted Publishing configured for this package/workflow.
+description: Release pi-context-usage (major, minor, or patch) via GitHub Actions trusted publishing and git-cliff changelog automation by pushing semver tags — never manual npm publish. Use when asked to cut a major, minor, or patch release, bump and tag a version, or verify a release.
 ---
 
 # Release
 
-Use this private repository-maintainer skill when the user wants to publish a new version of this package. The published extension deliberately exposes no `/release` command.
+Never cut a release without explicit user authorization for that specific release. Preparing or validating (`npm run test:mock` when Bun is installed, `npm pack --dry-run`) or previewing release notes is always fine; bumping versions, pushing tags, creating GitHub Releases, or publishing is not.
 
-## Release workflow
+## Strict rules
 
-1. Confirm the requested release type is `major`, `minor`, or `patch`.
-2. Confirm the user intends a public npm release.
-3. Verify the working tree is clean and identify the current branch and its remote.
-4. Run `npm run test:mock`.
-5. Bump the version without creating an automatic commit or tag.
-6. Verify that the target npm version and `vX.Y.Z` tag do not already exist.
-7. Commit the lockfile and manifest, create the tag, then push the branch and tag.
-8. GitHub Actions publishes through npm Trusted Publishing.
+- **Never run `npm publish` locally.** All npm releases happen through `.github/workflows/publish.yml` via npm OIDC trusted publishing when a semver tag (`vX.Y.Z` or `vX.Y.Z-*`) is pushed.
+- **No `NPM_TOKEN` secret.** Do not add or expect an npm token in GitHub Secrets.
+- **Never edit `CHANGELOG.md` by hand.** It is regenerated automatically on every stable tag push by `git-cliff`.
+- **Never `--force` push, amend published commits, or move/delete a published tag.**
 
-Run the following commands from the repository root, replacing `<level>` with `major`, `minor`, or `patch`:
+## Release model
 
-```bash
-git status --short
-git branch --show-current
-git remote get-url origin
-npm run test:mock
-npm version <level> --no-git-tag-version
-VERSION="$(node -p "require('./package.json').version")"
-TAG="v$VERSION"
-npm view "pi-context-usage@$VERSION" version
-git ls-remote --exit-code --tags origin "$TAG"
-git add package.json package-lock.json
-git commit -m "release: $TAG"
-git tag "$TAG"
-git push origin "$(git branch --show-current)"
-git push origin "$TAG"
-```
+- Workflow: `.github/workflows/publish.yml`
+- Triggers: `push` of tags matching `v[0-9]+.[0-9]+.[0-9]+` (publishes to npm `latest`) or `v[0-9]+.[0-9]+.[0-9]+-*` (publishes to npm `next` and marks the GitHub Release as prerelease).
+- `publish` job checks:
+  1. Tag version (`${GITHUB_REF_NAME#v}`) matches `package.json` `version`.
+  2. Tagged commit is an ancestor of `origin/main`.
+  3. Runs `npm ci --ignore-scripts` and `npm pack --dry-run --ignore-scripts`.
+  4. Skips if `pi-context-usage@$VERSION` already exists on npm; otherwise publishes with `npm publish --access public --tag <latest|next>`.
+- `release` job (`needs: publish`):
+  1. Generates release notes for the pushed tag with `git-cliff` (`cliff.toml`).
+  2. Creates (or updates if already present) the GitHub Release via `gh release create` / `gh release edit` so the changelog appears on the GitHub Releases page.
+  3. For stable releases, regenerates `CHANGELOG.md` with `git-cliff` (`--ignore-tags "-"`) and commits it to `main` (`docs: update changelog [skip ci]`).
+- Trusted publisher on npmjs.com: owner `championswimmer`, repo `pi-context-usage`, workflow `publish.yml`, no environment, **"Allow npm publish"** enabled.
 
-## Required preflight handling
+## Changelog format (`cliff.toml`)
 
-- Stop if `git status --short` prints anything.
-- Treat a successful `npm view` as evidence that the version is already published; do not proceed.
-- Treat a successful `git ls-remote --exit-code --tags` as evidence that the tag already exists; do not proceed.
-- `npm view` and `git ls-remote` intentionally exit non-zero when their target is absent. Check those results before continuing; do not blindly chain this exact block with `set -e`.
-- Before committing, confirm `package.json` and `package-lock.json` contain the intended version and review `git diff --check`.
-- If a command fails after `npm version`, stop and report `git status`; do not retry blindly.
+- **Reverse chronological order**: newer releases appear at the top (`1.1.0` above `1.0.1` above `1.0.0`).
+- **Heading levels by release type**:
+  - Major (`X.0.0`): `## [X.0.0]` with `###` section headings
+  - Minor (`X.Y.0`): `### [X.Y.0]` with `####` section headings
+  - Patch (`X.Y.Z`, `Z > 0`): `#### [X.Y.Z]` with `#####` section headings
+- **Commit grouping**: `feat` -> Added, `fix` -> Fixed, `perf` -> Performance, `refactor`/`revert` -> Changed, `docs` -> Documentation, `build` -> Build, other non-skipped commits -> Other. Skips `chore`, `ci`, `test`, `style`, release commits, changelog commits, and merge commits.
 
-## Repository-specific details
+## Standard releases (`major`, `minor`, `patch`)
 
-- Package name: `pi-context-usage`
-- Version source: `package.json`
-- Lockfile: `package-lock.json`
-- Tag format: `vX.Y.Z`
-- Publish workflow: `.github/workflows/publish.yml`
-- Smoke test: `npm run test:mock`
-- npm publication uses OIDC Trusted Publishing.
+Confirm the bump type (`major`, `minor`, or `patch`) with the user if not explicitly stated.
 
-## Version guidance
+1. **Sync and verify clean `main`**:
+   ```sh
+   git status --porcelain            # must be empty
+   git fetch origin --tags && git checkout main && git pull --ff-only origin main
+   ```
+2. **Validate locally**:
+   ```sh
+   npm ci --ignore-scripts && npm pack --dry-run --ignore-scripts
+   # If Bun is installed locally:
+   npm run test:mock
+   ```
+3. **(Optional) Preview release notes locally**:
+   ```sh
+   npx -y git-cliff --unreleased --tag vNEXT_VERSION --strip header
+   ```
+4. **Bump version, commit, tag, and push atomically** (replace `<major|minor|patch>`):
+   ```sh
+   npm version <major|minor|patch> -m "chore: release v%s"
+   VERSION=$(node -p "require('./package.json').version")
+   TAG="v$VERSION"
+   SHA=$(git rev-parse HEAD)
+   git push --atomic origin main "$TAG"
+   ```
+   (For a prerelease, e.g. `minor` RC, use `npm version premajor|preminor|prepatch --preid=rc -m "chore: release v%s"`.)
+5. **Watch the GitHub Actions release workflow**:
+   ```sh
+   gh run list --workflow publish.yml --commit "$SHA" --event push --json databaseId,headBranch,status,url
+   gh run watch <run-id> --exit-status
+   ```
+6. **Verify npm, GitHub Release, and sync `CHANGELOG.md`**:
+   ```sh
+   npm view "pi-context-usage@$VERSION" version --registry=https://registry.npmjs.org
+   case "$VERSION" in *-*) DIST_TAG=next ;; *) DIST_TAG=latest ;; esac
+   npm view pi-context-usage "dist-tags.$DIST_TAG" --registry=https://registry.npmjs.org
+   gh release view "$TAG" --json url,tagName,isPrerelease
+   git pull --ff-only origin main
+   ```
 
-- `patch`: backwards-compatible bugfix
-- `minor`: backwards-compatible feature
-- `major`: breaking change
+## Failure handling
 
-After a successful release, report the version, pushed branch, and pushed tag.
+- Never guess or blindly re-bump after a failure. Inspect logs with `gh run view <run-id> --log-failed`, quote the failing command/stderr, and state what already completed (e.g., tag pushed to GitHub, npm publish failed).
+- If `npm publish` fails with an authorization or `"staged only"` error, verify the npmjs.com Trusted Publisher matches `championswimmer/pi-context-usage` + `publish.yml` + no environment + **"Allow npm publish"** ticked, then re-run the failed workflow run via `gh run rerun <run-id> --failed`.
