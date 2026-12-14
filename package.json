@@ -19,7 +19,8 @@
     "extensions": [
       "./src/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/championswimmer/pi-context-usage/main/assets/banner.png"
+    "image": "https://raw.githubusercontent.com/championswimmer/pi-context-usage/main/assets/banner.png",
+    "changelogPath": "./CHANGELOG.txt"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
@@ -30,6 +31,9 @@
   },
   "scripts": {
     "test:mock": "bun run ./tests/mock-context.ts",
-    "test:mock-details": "bun run ./tests/mock-context.ts details"
+    "test:mock-details": "bun run ./tests/mock-context.ts details",
+    "changelog:generate": "node scripts/generate-changelog.mjs --history-only",
+    "changelog:check": "node scripts/generate-changelog.mjs --history-only --check",
+    "version": "node scripts/generate-changelog.mjs && git add CHANGELOG.txt"
   }
 }

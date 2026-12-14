@@ -1,0 +1,48 @@
+## [2.1.1]
+
+- [Compare v2.1.0...v2.1.1](https://github.com/championswimmer/pi-context-usage/compare/v2.1.0...v2.1.1)
+
+## [2.1.0]
+
+- [Compare v2.0.0...v2.1.0](https://github.com/championswimmer/pi-context-usage/compare/v2.0.0...v2.1.0)
+
+## [2.0.0]
+
+- [#6](https://github.com/championswimmer/pi-context-usage/pull/6) Add npm badges to README
+- [#8](https://github.com/championswimmer/pi-context-usage/pull/8) Docs: prefer npm install path for published package
+
+## [1.0.2]
+
+- [Compare v1.0.1...v1.0.2](https://github.com/championswimmer/pi-context-usage/compare/v1.0.1...v1.0.2)
+
+## [1.0.1]
+
+- [Compare v1.0.0...v1.0.1](https://github.com/championswimmer/pi-context-usage/compare/v1.0.0...v1.0.1)
+
+## [1.0.0]
+
+- [#4](https://github.com/championswimmer/pi-context-usage/pull/4) chore: migrate to @earendil-works scope and clean up dependencies
+
+## [0.4.1]
+
+- [Compare v0.4.0...v0.4.1](https://github.com/championswimmer/pi-context-usage/compare/v0.4.0...v0.4.1)
+
+## [0.4.0]
+
+- [Compare v0.3.0...v0.4.0](https://github.com/championswimmer/pi-context-usage/compare/v0.3.0...v0.4.0)
+
+## [0.3.0]
+
+- [Compare v0.2.0...v0.3.0](https://github.com/championswimmer/pi-context-usage/compare/v0.2.0...v0.3.0)
+
+## [0.2.0]
+
+- [Compare v0.1.1...v0.2.0](https://github.com/championswimmer/pi-context-usage/compare/v0.1.1...v0.2.0)
+
+## [0.1.1]
+
+- [Compare v0.1.0...v0.1.1](https://github.com/championswimmer/pi-context-usage/compare/v0.1.0...v0.1.1)
+
+## [0.1.0]
+
+- [#2](https://github.com/championswimmer/pi-context-usage/pull/2) fix: correct pi install URL in README
